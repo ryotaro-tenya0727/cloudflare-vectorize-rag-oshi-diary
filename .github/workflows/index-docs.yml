@@ -1,4 +1,5 @@
 name: Index Markdown docs to Cloudflare
+# Keep manual and push-triggered indexing available.
 on:
   workflow_dispatch:
   push:
