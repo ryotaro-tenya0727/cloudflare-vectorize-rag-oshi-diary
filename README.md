@@ -121,18 +121,19 @@ node scripts/ingest.mjs --sync
 
 **別のリポジトリで動かす場合**は、現在のPoC専用Vectorizeインデックスを使ってください。`--sync` は登録済みの全 `docs/` ファイルと同期するため、異なるリポジトリを順に同期すると前のリポジトリのデータを削除します。複数repo対応は次の改修として `repository` キーを追加してください。
 
-## 9. GitHub Actionsで自動同期する（オプション）
+## 9. 仕様書リポジトリから自動同期する
 
-`.github/workflows/index-docs.yml` と `scripts/ingest.mjs` をMarkdownが置かれているリポジトリにコピーします。
+仕様書リポジトリの `.github/workflows/index-docs.yml` が、`main` の `docs/**/*.md` の追加・変更・削除を検知し、手動実行にも対応します。RAG API リポジトリの `main` から取り込みスクリプトを取得し、仕様書の `docs/` だけを Worker API に送信します。技術資料は `developer/` に保管し、取り込みません。両リポジトリは公開されているため、checkout に追加のトークンは不要です。
 
-リポジトリの `Settings > Secrets and variables > Actions` から以下の2つのSecretsを追加:
+仕様書リポジトリの `Settings > Secrets and variables > Actions` に `WORKER_URL` と `WORKER_API_KEY`（Worker の `API_KEY` と同じ値）を登録してください。Cloudflare 管理用 API トークンは不要です。RAG API 側の変更を先に main へ反映し、Worker をデプロイした後、仕様書側の変更を反映してください。順序が逆の場合は安全確認で同期が失敗するため、両方の反映後に手動実行してください。
 
-- `WORKER_URL`: デプロイしたURL
-- `WORKER_API_KEY`: API_KEYの値
+各実行は main の最新文書を取得し、実行を直列化します。変更のない文書はハッシュ比較で再 Embedding を省略し、削除された文書は `--sync` で削除します。同期元が存在しない、Markdown が空、または読み込みに失敗した場合は削除せず失敗します。全ファイルを意図して削除する場合は管理 API で個別に削除してください。同期失敗時は実行ログを確認して再実行してください。
 
-`main` ブランチの `docs/**/*.md` の変更を検知して、Markdownを同期します。**変更されていないMarkdownは本文のSHA-256で判定してEmbeddingをスキップ**します。削除されたMarkdownも `--sync` で消します。
+`/search` は取り込んだ本文を返し、`/ask` と管理 API も同じキーで認証されます。キー保持者は管理操作も可能です。利用者に管理キーを配布しないでください。利用者と管理者を分離する必要がある場合は別途認証・権限分離が必要です。古い文書が検索結果から消えたことは同期後に確認してください。Vectorize の更新反映には時間がかかります。
 
-**費用・時間の観点から:** GitHub Actions側は全ファイルを送信しますが、Worker側で内容が不変ならEmbeddingをスキップします。大量データなら差分ファイルの送信とジョブキュー化も追加してください。
+```sh
+node --test test/*.test.mjs
+```
 
 ## 10. 高速化・精度向上の順序
 
