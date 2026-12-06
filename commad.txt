@@ -1,0 +1,7 @@
+curl -s "$RAG_WORKER_URL/ask" \
+  -H "Authorization: Bearer $RAG_WORKER_URL_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "question": "アカウントを削除すると日記や推しメンのデータはどうなる？",
+    "category": "accounts"
+  }' | python3 -m json.tool --no-ensure-ascii
